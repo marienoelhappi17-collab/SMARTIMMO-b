@@ -8,12 +8,18 @@ import {
   signRefreshToken,
   verifyRefreshToken,
 } from "../../utils/jwt";
+import { consumeAuthToken, createAuthToken } from "./auth-token.service";
+import { sendPasswordResetEmail, sendVerificationEmail } from "./auth.mails";
 import {
   ChangePasswordInput,
   CreateLocataireInput,
+  ForgotPasswordInput,
   LoginInput,
   RefreshTokenInput,
   RegisterInput,
+  ResendVerificationInput,
+  ResetPasswordInput,
+  VerifyEmailInput,
 } from "./schemas/auth.schemas";
 
 const SALT_ROUNDS = 10;
@@ -38,7 +44,14 @@ export const register = async (req: Request, res: Response) => {
     select: publicUser,
   });
 
-  res.status(201).json({ success: true, message: "Compte créé", data: user });
+  const token = await createAuthToken(user.id, "EMAIL_VERIFICATION");
+  await sendVerificationEmail(user.email, user.nom, token);
+
+  res.status(201).json({
+    success: true,
+    message: "Compte créé. Un e-mail de vérification vous a été envoyé.",
+    data: user,
+  });
 };
 
 export const login = async (req: Request, res: Response) => {
@@ -48,6 +61,11 @@ export const login = async (req: Request, res: Response) => {
   // Même message que l'e-mail ou le mot de passe soit faux
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
     throw new AppError("Identifiants incorrects", 401);
+  }
+
+  // Testé APRÈS le mot de passe : on ne révèle pas si un compte existe
+  if (!user.emailVerifiedAt) {
+    throw new AppError("Veuillez vérifier votre e-mail avant de vous connecter", 403);
   }
 
   const accessToken = signAccessToken(user.id);
@@ -73,6 +91,61 @@ export const login = async (req: Request, res: Response) => {
       },
     },
   });
+};
+
+export const verifyEmail = async (req: Request, res: Response) => {
+  const { token } = req.body as VerifyEmailInput;
+  const userId = await consumeAuthToken(token, "EMAIL_VERIFICATION");
+
+  await prisma.user.update({ where: { id: userId }, data: { emailVerifiedAt: new Date() } });
+
+  res.json({ success: true, message: "E-mail vérifié. Vous pouvez vous connecter." });
+};
+
+// Même réponse que le compte existe ou non
+export const resendVerification = async (req: Request, res: Response) => {
+  const { email } = req.body as ResendVerificationInput;
+  const user = await prisma.user.findUnique({ where: { email } });
+
+  if (user && !user.emailVerifiedAt) {
+    const token = await createAuthToken(user.id, "EMAIL_VERIFICATION");
+    await sendVerificationEmail(user.email, user.nom, token);
+  }
+
+  res.json({
+    success: true,
+    message: "Si ce compte existe et n'est pas vérifié, un e-mail vient d'être envoyé.",
+  });
+};
+
+export const forgotPassword = async (req: Request, res: Response) => {
+  const { email } = req.body as ForgotPasswordInput;
+  const user = await prisma.user.findUnique({ where: { email } });
+
+  if (user) {
+    const token = await createAuthToken(user.id, "PASSWORD_RESET");
+    await sendPasswordResetEmail(user.email, user.nom, token);
+  }
+
+  res.json({
+    success: true,
+    message: "Si ce compte existe, un e-mail de réinitialisation vient d'être envoyé.",
+  });
+};
+
+export const resetPassword = async (req: Request, res: Response) => {
+  const { token, newPassword } = req.body as ResetPasswordInput;
+  const userId = await consumeAuthToken(token, "PASSWORD_RESET");
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      passwordHash: await bcrypt.hash(newPassword, SALT_ROUNDS),
+      refreshToken: null, // déconnecte les sessions ouvertes
+    },
+  });
+
+  res.json({ success: true, message: "Mot de passe modifié. Vous pouvez vous connecter." });
 };
 
 export const refresh = async (req: Request, res: Response) => {
@@ -137,7 +210,7 @@ export const changePassword = async (req: Request, res: Response) => {
   res.json({ success: true, message: "Mot de passe modifié" });
 };
 
-// Réservé au bailleur : crée un compte LOCATAIRE
+// Réservé au bailleur : crée un compte LOCATAIRE (remplacé par l'invitation en phase 2)
 export const createLocataire = async (req: Request, res: Response) => {
   const { nom, email, telephone, password } = req.body as CreateLocataireInput;
 
@@ -148,6 +221,7 @@ export const createLocataire = async (req: Request, res: Response) => {
       telephone,
       passwordHash: await bcrypt.hash(password, SALT_ROUNDS),
       role: "LOCATAIRE",
+      emailVerifiedAt: new Date(), // le bailleur se porte garant de l'adresse
     },
     select: publicUser,
   });

@@ -35,7 +35,7 @@ export const errorHandler = (
     });
   }
 
-  // E-mail déjà utilisé (contrainte @unique) -> 409
+  // E-mail déjà utilisé  409
   if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
     return res.status(409).json({
       success: false,
@@ -43,7 +43,8 @@ export const errorHandler = (
     });
   }
 
-  // JWT invalide ou expiré -> 401 (TokenExpiredError en hérite)
+  
+  
   if (err instanceof jwt.JsonWebTokenError) {
     return res.status(401).json({ success: false, message: "Jeton invalide ou expiré" });
   }

@@ -15,6 +15,35 @@ enum Role {
 enum AuthTokenType {
   EMAIL_VERIFICATION
   PASSWORD_RESET
+  INVITATION
+}
+
+enum UnitStatus {
+  LIBRE
+  OCCUPE
+  TRAVAUX
+}
+
+enum LeaseStatus {
+  ACTIF
+  TERMINE
+  RESILIE
+}
+
+enum InvoiceType {
+  LOYER
+  CAUTION
+  EAU
+  ELECTRICITE
+  PENALITE
+  AUTRE
+}
+
+enum InvoiceStatus {
+  IMPAYEE
+  PARTIELLE
+  PAYEE
+  ANNULEE
 }
 
 model User {
@@ -27,6 +56,9 @@ model User {
   role            Role
   emailVerifiedAt DateTime?
   tokens          AuthToken[]
+  buildings       Building[]
+  tenantsGeres    Tenant[]    @relation("TenantLandlord")
+  fiche           Tenant?     @relation("TenantAccount")
   createdAt       DateTime    @default(now())
 }
 
@@ -41,4 +73,81 @@ model AuthToken {
   createdAt DateTime      @default(now())
 
   @@index([userId, type])
+}
+
+model Building {
+  id         String   @id @default(uuid())
+  landlordId String
+  landlord   User     @relation(fields: [landlordId], references: [id])
+  nom        String
+  ville      String
+  quartier   String
+  units      Unit[]
+  createdAt  DateTime @default(now())
+
+  @@index([landlordId])
+}
+
+model Unit {
+  id         String     @id @default(uuid())
+  buildingId String
+  building   Building   @relation(fields: [buildingId], references: [id])
+  libelle    String // « Chambre 4 »
+  type       String // chambre, studio, appartement, boutique
+  loyer      Int // FCFA
+  statut     UnitStatus @default(LIBRE)
+  leases     Lease[]
+
+  @@unique([buildingId, libelle])
+}
+
+model Tenant {
+  id         String   @id @default(uuid())
+  landlordId String
+  landlord   User     @relation("TenantLandlord", fields: [landlordId], references: [id])
+  userId     String?  @unique
+  user       User?    @relation("TenantAccount", fields: [userId], references: [id])
+  nom        String
+  telephone  String
+  email      String?
+  cni        String?
+  leases     Lease[]
+  createdAt  DateTime @default(now())
+
+  @@index([landlordId])
+}
+
+model Lease {
+  id          String      @id @default(uuid())
+  unitId      String
+  unit        Unit        @relation(fields: [unitId], references: [id])
+  tenantId    String
+  tenant      Tenant      @relation(fields: [tenantId], references: [id])
+  dateDebut   DateTime
+  dateFin     DateTime?
+  loyer       Int // figé à la signature du bail
+  caution     Int
+  jourEcheance Int        @default(5)
+  occupants   Int         @default(1)
+  statut      LeaseStatus @default(ACTIF)
+  invoices    Invoice[]
+  createdAt   DateTime    @default(now())
+
+  @@index([unitId])
+  @@index([tenantId])
+}
+
+model Invoice {
+  id          String        @id @default(uuid())
+  leaseId     String
+  lease       Lease         @relation(fields: [leaseId], references: [id])
+  type        InvoiceType
+  periode     String // "2026-11"
+  montant     Int
+  montantPaye Int           @default(0)
+  echeance    DateTime
+  statut      InvoiceStatus @default(IMPAYEE)
+
+  // la génération mensuelle peut être relancée sans créer de doublon
+  @@unique([leaseId, type, periode])
 }
