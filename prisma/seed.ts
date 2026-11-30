@@ -31,6 +31,19 @@ const main = async () => {
     },
   });
 
+    await prisma.user.upsert({
+    where: { email: "bailleur2@test.com" },
+    update: { emailVerifiedAt },
+    create: {
+      nom: "Bailleur Deux",
+      email: "bailleur2@test.com",
+      telephone: "690000003",
+      passwordHash,
+      role: "BAILLEUR",
+      emailVerifiedAt,
+    },
+  });
+
   console.log("Seed done");
 };
 

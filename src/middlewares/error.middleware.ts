@@ -35,11 +35,13 @@ export const errorHandler = (
     });
   }
 
-  // E-mail déjà utilisé  409
+  // Valeur déjà utilisée (contrainte @unique) -> 409
   if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+    const brut = JSON.stringify(err.meta ?? {});
+    const autre = /unit|building|tenant|lease|invoice/i.test(brut);
     return res.status(409).json({
       success: false,
-      message: "Cet e-mail est déjà utilisé",
+      message: autre ? "Cette valeur existe déjà" : "Cet e-mail est déjà utilisé",
     });
   }
 

@@ -52,6 +52,13 @@ export const resetPasswordSchema = z.object({
   newPassword: z.string().min(8, "Le nouveau mot de passe doit contenir au moins 8 caractères"),
 });
 
+
+export const acceptInviteSchema = z.object({
+  token: z.string().min(1, "Le jeton est obligatoire"),
+  password: z.string().min(8, "Le mot de passe doit contenir au moins 8 caractères"),
+});
+
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
@@ -61,3 +68,4 @@ export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type AcceptInviteInput = z.infer<typeof acceptInviteSchema>;

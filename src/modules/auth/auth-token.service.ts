@@ -3,12 +3,13 @@ import prisma from "../../config/prisma";
 import { AppError } from "../../utils/app-error";
 import { hashToken } from "../../utils/jwt";
 
-type TokenType = "EMAIL_VERIFICATION" | "PASSWORD_RESET";
+type TokenType = "EMAIL_VERIFICATION" | "PASSWORD_RESET" | "INVITATION";
 
-// 48 h pour la vérification, 30 min pour la réinitialisation (feuille de route)
+// 48 h pour la vérification et l'invitation, 30 min pour la réinitialisation
 const TTL_MS: Record<TokenType, number> = {
   EMAIL_VERIFICATION: 48 * 60 * 60 * 1000,
   PASSWORD_RESET: 30 * 60 * 1000,
+  INVITATION: 48 * 60 * 60 * 1000,
 };
 
 // Crée un jeton, ne stocke que son empreinte, renvoie le jeton en clair (pour l'e-mail)

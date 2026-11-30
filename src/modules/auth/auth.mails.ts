@@ -24,3 +24,19 @@ export async function sendPasswordResetEmail(to: string, nom: string, token: str
      <p>Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.</p>`,
   );
 }
+
+export async function sendInvitationEmail(
+  to: string,
+  nom: string,
+  bailleur: string,
+  token: string,
+) {
+  const lien = `${env.APP_URL}/accept-invite?token=${token}`;
+  await sendMail(
+    to,
+    "Invitation à ouvrir votre espace locataire",
+    `<p>Bonjour ${escapeHtml(nom)},</p>
+     <p>${escapeHtml(bailleur)} vous invite à ouvrir votre espace locataire sur SmartImmo (lien valable 48 h) :</p>
+     <p><a href="${lien}">Activer mon compte</a></p>`,
+  );
+}

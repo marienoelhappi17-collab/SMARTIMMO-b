@@ -20,6 +20,7 @@ import {
   ResendVerificationInput,
   ResetPasswordInput,
   VerifyEmailInput,
+  AcceptInviteInput,
 } from "./schemas/auth.schemas";
 
 const SALT_ROUNDS = 10;
@@ -227,4 +228,19 @@ export const createLocataire = async (req: Request, res: Response) => {
   });
 
   res.status(201).json({ success: true, message: "Locataire créé", data: user });
+};
+// Le locataire choisit son mot de passe : son compte est activé et rattaché à sa fiche
+export const acceptInvite = async (req: Request, res: Response) => {
+  const { token, password } = req.body as AcceptInviteInput;
+  const userId = await consumeAuthToken(token, "INVITATION");
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      passwordHash: await bcrypt.hash(password, SALT_ROUNDS),
+      emailVerifiedAt: new Date(), // le lien reçu par e-mail prouve l'adresse
+    },
+  });
+
+  res.json({ success: true, message: "Compte activé. Vous pouvez vous connecter." });
 };

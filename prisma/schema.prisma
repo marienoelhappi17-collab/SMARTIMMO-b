@@ -142,7 +142,7 @@ model Invoice {
   leaseId     String
   lease       Lease         @relation(fields: [leaseId], references: [id])
   type        InvoiceType
-  periode     String // "2026-11"
+  periode     String // "2026-11"k
   montant     Int
   montantPaye Int           @default(0)
   echeance    DateTime

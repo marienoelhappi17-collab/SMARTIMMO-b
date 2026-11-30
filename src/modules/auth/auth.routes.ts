@@ -3,6 +3,7 @@ import { authenticate } from "../../middlewares/authenticate.middleware";
 import { authorize } from "../../middlewares/authorize.middleware";
 import { validate } from "../../middlewares/validate.middleware";
 import {
+  acceptInviteSchema,
   changePasswordSchema,
   createLocataireSchema,
   forgotPasswordSchema,
@@ -14,6 +15,7 @@ import {
   verifyEmailSchema,
 } from "./schemas/auth.schemas";
 import {
+  acceptInvite,
   changePassword,
   createLocataire,
   forgotPassword,
@@ -35,6 +37,7 @@ router.post("/resend-verification", validate(resendVerificationSchema), resendVe
 router.post("/login", validate(loginSchema), login);
 router.post("/forgot-password", validate(forgotPasswordSchema), forgotPassword);
 router.post("/reset-password", validate(resetPasswordSchema), resetPassword);
+router.post("/accept-invite", validate(acceptInviteSchema), acceptInvite);
 router.post("/refresh-token", validate(refreshTokenSchema), refresh);
 router.post("/logout", authenticate, logout);
 router.get("/me", authenticate, me);
