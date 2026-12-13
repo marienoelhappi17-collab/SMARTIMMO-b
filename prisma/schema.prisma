@@ -147,7 +147,27 @@ model Invoice {
   montantPaye Int           @default(0)
   echeance    DateTime
   statut      InvoiceStatus @default(IMPAYEE)
+    payments    Payment[]
 
   // la génération mensuelle peut être relancée sans créer de doublon
   @@unique([leaseId, type, periode])
+}
+
+enum PaymentMethod {
+  ESPECES
+  MOBILE_MONEY
+  VIREMENT
+  AUTRE
+}
+
+model Payment {
+  id        String        @id @default(uuid())
+  invoiceId String
+  invoice   Invoice       @relation(fields: [invoiceId], references: [id])
+  montant   Int
+  mode      PaymentMethod
+  reference String?
+  payeLe    DateTime      @default(now())
+
+  @@index([invoiceId])
 }

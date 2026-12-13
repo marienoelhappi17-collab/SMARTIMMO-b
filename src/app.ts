@@ -8,7 +8,8 @@ import { errorHandler, notFound } from "./middlewares/error.middleware";
 import buildingsRoutes from "./modules/patrimoine/buildings.routes";
 import leasesRoutes from "./modules/patrimoine/leases.routes";
 import tenantsRoutes from "./modules/patrimoine/tenants.routes";
-
+import invoicesRoutes from "./modules/billing/invoices.routes";
+import meRoutes from "./modules/billing/me.routes";
 
 const app = express();
 
@@ -28,6 +29,8 @@ app.use("/api/buildings", buildingsRoutes);
 app.use("/api/units", unitsRoutes);
 app.use("/api/tenants", tenantsRoutes);
 app.use("/api/leases", leasesRoutes);
+app.use("/api/invoices", invoicesRoutes);
+app.use("/api/me", meRoutes);
 
 // 3. Toujours en dernier : route inconnue, puis erreurs
 app.use(notFound);
